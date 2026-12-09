@@ -2,9 +2,6 @@
 Olist Data Warehouse pipeline
 Ingestion (Member 1) -> Validation (Member 2) -> dbt (Member 3)
 Orchestrated by Member 4.
-
-Every command below is a PLACEHOLDER (echo). Replace each one with the
-real command once your teammates send it.
 """
 from datetime import datetime, timedelta
 
@@ -18,11 +15,15 @@ except ImportError:
     from airflow.operators.bash import BashOperator
 
 # ---------------------------------------------------------------
-# Settings you will change later (one place, easy to edit)
+# Paths & Commands (تأكد أن المسارات مطابقة لبيئة Airflow/Docker لديك)
 # ---------------------------------------------------------------
-DBT_DIR = "/opt/airflow/dbt_project"        # TODO: Member 3 - dbt project path
-UPLOAD_CMD = "echo 'TODO: python upload_to_raw.py'"       # TODO: Member 1
-VALIDATION_CMD = "echo 'TODO: spark-submit validation.py'"  # TODO: Member 2
+DBT_DIR = "/opt/airflow/dbt_project"
+UPLOAD_CMD = "python /opt/airflow/ingestion/upload_to_raw.py"
+VALIDATION_CMD = (
+    "python /opt/airflow/validation/validate_data.py "
+    "--data-dir /opt/airflow/data "
+    "--output-dir /opt/airflow/validation_output"
+)
 
 default_args = {
     "owner": "member4",
@@ -35,7 +36,7 @@ with DAG(
     description="Olist DWH: ingestion -> validation -> dbt",
     default_args=default_args,
     start_date=datetime(2026, 1, 1),
-    schedule=None,          # manual trigger for now
+    schedule=None,
     catchup=False,
     tags=["olist", "dwh"],
 ) as dag:
@@ -50,7 +51,7 @@ with DAG(
         )
         dbt_staging = BashOperator(
             task_id="dbt_run_staging",
-            bash_command=f"echo 'TODO: cd {DBT_DIR} && dbt run --select staging'",
+            bash_command=f"cd {DBT_DIR} && dbt run --select staging",
         )
         upload_raw >> dbt_staging
 
@@ -64,20 +65,20 @@ with DAG(
         )
 
     # -----------------------------------------------------------
-    # Group 3: dbt Modeling (Member 3)
+    # Group 3: dbt Modeling, Testing & Documentation (Member 3)
     # -----------------------------------------------------------
     with TaskGroup(group_id="dbt_modeling") as dbt_modeling:
         dbt_run = BashOperator(
             task_id="dbt_run_marts",
-            bash_command=f"echo 'TODO: cd {DBT_DIR} && dbt run --select intermediate marts'",
+            bash_command=f"cd {DBT_DIR} && dbt run --select intermediate marts",
         )
         dbt_test = BashOperator(
             task_id="dbt_test",
-            bash_command=f"echo 'TODO: cd {DBT_DIR} && dbt test'",
+            bash_command=f"cd {DBT_DIR} && dbt test",
         )
         dbt_docs = BashOperator(
             task_id="dbt_docs_generate",
-            bash_command=f"echo 'TODO: cd {DBT_DIR} && dbt docs generate'",
+            bash_command=f"cd {DBT_DIR} && dbt docs generate",
         )
         dbt_run >> dbt_test >> dbt_docs
 
