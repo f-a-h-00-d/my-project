@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: One row per order with totals, payment, review and delivery metrics.
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        tests: [unique, not_null]
+      - name: customer_id
+        description: FK to dim_customer.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_id
+      - name: purchase_date
+        description: Date the order was placed.
+      - name: order_status
+        description: Order lifecycle status.
+        tests:
+          - accepted_values:
+              values: [delivered, shipped, canceled, unavailable, invoiced, processing, created, approved]
+      - name: items_total
+        description: Sum of item prices in the order.
+      - name: freight_total
+        description: Sum of freight values in the order.
+      - name: order_total
+        description: items_total plus freight_total.
+      - name: payment_total
+        description: Sum of all payments for the order.
+      - name: main_payment_type
+        description: Payment type with the highest value in the order.
+      - name: review_score
+        description: Average review score (1-5) for the order.
+      - name: delivery_days
+        description: Days from purchase to customer delivery.
+      - name: delivery_delay_days
+        description: Days between estimated and actual delivery (positive means late).
+      - name: is_late
+        description: 1 if delivered after the estimated date, 0 if on time, null if not delivered.
+
+  - name: dim_customer
+    description: One row per customer_id (per order) with location attributes.
+    columns:
+      - name: customer_id
+        description: Order-level customer key.
+        tests: [unique, not_null]
+      - name: customer_unique_id
+        description: Real customer identifier across orders.
+        tests: [not_null]
+      - name: customer_state
+        description: Brazilian state code.
+
+  - name: dim_seller
+    description: One row per seller with location attributes.
+    columns:
+      - name: seller_id
+        description: Unique seller identifier.
+        tests: [unique, not_null]
+      - name: seller_state
+        description: Brazilian state code.
+
+  - name: dim_product
+    description: One row per product with English category and physical dimensions.
+    columns:
+      - name: product_id
+        description: Unique product identifier.
+        tests: [unique, not_null]
+      - name: product_category_name_english
+        description: Translated category name, 'unknown' when missing.
+      - name: product_volume_cm3
+        description: Length x height x width in cubic centimeters.
